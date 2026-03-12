@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CyberQuest - Security Awareness Training RPG</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- Main game canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Loading screen -->
+  <div id="loadingScreen">
+    <div class="loading-content">
+      <h1 class="game-title">CYBERQUEST</h1>
+      <p class="game-subtitle">Security Awareness Training RPG</p>
+      <div class="loading-bar-container">
+        <div class="loading-bar" id="loadingBar"></div>
+      </div>
+      <p class="loading-text" id="loadingText">Initializing security protocols...</p>
+    </div>
+  </div>
+
+  <!-- Title screen -->
+  <div id="titleScreen" class="hidden">
+    <div class="title-content">
+      <h1 class="game-title glitch">CYBERQUEST</h1>
+      <p class="game-subtitle" id="titleSubtitle">Security Awareness Training RPG</p>
+      <div class="title-menu">
+        <button class="menu-btn" id="btnNewGame">NEW GAME</button>
+        <button class="menu-btn" id="btnContinue" style="display:none">CONTINUE</button>
+        <button class="menu-btn" id="btnRanking">RANKING</button>
+        <button class="menu-btn" id="btnSettings">SETTINGS</button>
+      </div>
+      <p class="controls-hint">WASD: Move | E: Interact | TAB: Equipment | M: Missions | ESC: Menu</p>
+    </div>
+  </div>
+
+  <!-- Character Select Screen -->
+  <div id="charSelectScreen" class="hidden">
+    <div class="char-select-content">
+      <h2 class="char-select-title" id="charSelectTitle">CHOOSE YOUR AGENT</h2>
+
+      <div class="char-name-input">
+        <label class="char-label" id="charNameLabel">AGENT NAME</label>
+        <input type="text" id="charNameInput" maxlength="16" placeholder="Agent" autocomplete="off" />
+      </div>
+
+      <div class="char-classes" id="charClassList">
+        <!-- Filled by JS -->
+      </div>
+
+      <button class="menu-btn char-confirm" id="btnCharConfirm">START MISSION</button>
+    </div>
+  </div>
+
+  <!-- HUD overlay -->
+  <div id="hud" class="hidden">
+    <!-- Player info - top left -->
+    <div class="hud-player">
+      <div class="hud-level">
+        <span class="hud-label" id="hudLevelLabel">LVL</span>
+        <span class="hud-value" id="hudLevel">1</span>
+        <span class="hud-player-name" id="hudPlayerName"></span>
+      </div>
+      <div class="hud-bar-group">
+        <div class="hud-bar-label">XP</div>
+        <div class="hud-bar">
+          <div class="hud-bar-fill xp-bar" id="hudXpBar" style="width:0%"></div>
+        </div>
+        <span class="hud-bar-text" id="hudXpText">0/100</span>
+      </div>
+      <div class="hud-bar-group">
+        <div class="hud-bar-label" id="hudSecLabel">SEC</div>
+        <div class="hud-bar">
+          <div class="hud-bar-fill sec-bar" id="hudSecBar" style="width:50%"></div>
+        </div>
+        <span class="hud-bar-text" id="hudSecText">50/100</span>
+      </div>
+      <div class="hud-stats" id="hudStats"></div>
+    </div>
+
+    <!-- Phase indicator - top center -->
+    <div class="hud-phase">
+      <span class="hud-label" id="hudPhaseLabel">PHASE</span>
+      <span class="hud-value" id="hudPhase">Orientation</span>
+    </div>
+
+    <!-- Active quests - top right -->
+    <div class="hud-quest">
+      <div class="hud-label" id="hudQuestLabel">ACTIVE MISSION</div>
+      <div class="hud-quest-text" id="hudQuestMain">Explore the area</div>
+      <div class="hud-quest-side-wrap" style="display:none">
+        <div class="hud-label hud-side-label">SIDE QUEST</div>
+        <div class="hud-quest-text hud-quest-side" id="hudQuestSide"></div>
+      </div>
+    </div>
+
+    <!-- Area name -->
+    <div class="hud-area" id="hudArea"></div>
+
+    <!-- Interaction prompt -->
+    <div class="hud-interact hidden" id="hudInteract">
+      <span class="key-prompt">E</span> Talk
+    </div>
+
+    <!-- Minimap -->
+    <div class="hud-minimap" id="hudMinimap">
+      <canvas id="minimapCanvas" width="160" height="160"></canvas>
+    </div>
+  </div>
+
+  <!-- Equipment Panel -->
+  <div id="equipmentPanel" class="hidden">
+    <!-- Filled by JS (UIManager.renderEquipmentPanel) -->
+  </div>
+
+  <!-- Dialogue box -->
+  <div id="dialogueBox" class="hidden">
+    <div class="dialogue-container">
+      <div class="dialogue-speaker" id="dialogueSpeaker">NPC Name</div>
+      <div class="dialogue-text" id="dialogueText"></div>
+      <div class="dialogue-choices hidden" id="dialogueChoices"></div>
+      <div class="dialogue-continue" id="dialogueContinue">
+        <span class="blink">SPACE to continue</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Terminal Overlay -->
+  <div id="terminalOverlay" class="hidden">
+    <div class="terminal-container">
+      <div class="terminal-header">
+        <span class="terminal-title">CYBERCORP TERMINAL v2.1</span>
+        <span class="terminal-close" id="terminalCloseBtn">[ESC] Close</span>
+      </div>
+      <div class="terminal-output" id="terminalOutput"></div>
+      <div class="terminal-input-line">
+        <span class="terminal-prompt-text">$</span>
+        <input type="text" id="terminalInput" class="terminal-input" autocomplete="off" spellcheck="false" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Event popup -->
+  <div id="eventPopup" class="hidden">
+    <div class="event-container">
+      <div class="event-icon" id="eventIcon">!</div>
+      <div class="event-title" id="eventTitle">SECURITY ALERT</div>
+      <div class="event-text" id="eventText"></div>
+      <div class="event-choices" id="eventChoices"></div>
+    </div>
+  </div>
+
+  <!-- Notification toast -->
+  <div id="notificationArea"></div>
+
+  <!-- Settings Panel -->
+  <div id="settingsOverlay" class="hidden">
+    <div class="settings-content">
+      <h2 class="settings-title" id="settingsTitle">SETTINGS</h2>
+
+      <div class="settings-group">
+        <label class="settings-label" id="settingsLangLabel">Language</label>
+        <div class="settings-row">
+          <button class="settings-opt" data-setting="language" data-value="en">English</button>
+          <button class="settings-opt" data-setting="language" data-value="pt">Português</button>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <label class="settings-label" id="settingsMusicLabel">Music Volume</label>
+        <input type="range" id="settingsMusicVol" class="settings-slider" min="0" max="100" value="30" />
+      </div>
+
+      <div class="settings-group">
+        <label class="settings-label" id="settingsSfxLabel">SFX Volume</label>
+        <input type="range" id="settingsSfxVol" class="settings-slider" min="0" max="100" value="50" />
+      </div>
+
+      <div class="settings-group">
+        <label class="settings-label" id="settingsTextLabel">Text Size</label>
+        <div class="settings-row">
+          <button class="settings-opt" data-setting="textSize" data-value="small">Small</button>
+          <button class="settings-opt" data-setting="textSize" data-value="medium">Medium</button>
+          <button class="settings-opt" data-setting="textSize" data-value="large">Large</button>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <label class="settings-label" id="settingsGraphicsLabel">Graphics Quality</label>
+        <div class="settings-row">
+          <button class="settings-opt" data-setting="graphicsQuality" data-value="low">LITE</button>
+          <button class="settings-opt" data-setting="graphicsQuality" data-value="medium">MEDIUM</button>
+          <button class="settings-opt" data-setting="graphicsQuality" data-value="high">HD</button>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <label class="settings-label" id="settingsCamLabel">Camera Distance</label>
+        <input type="range" id="settingsCamDist" class="settings-slider" min="50" max="150" value="100" />
+      </div>
+
+      <div class="settings-group">
+        <label class="settings-label" id="settingsMinimapLabel">Minimap</label>
+        <div class="settings-row">
+          <button class="settings-opt" data-setting="showMinimap" data-value="true">ON</button>
+          <button class="settings-opt" data-setting="showMinimap" data-value="false">OFF</button>
+        </div>
+      </div>
+
+      <button class="menu-btn" id="btnSettingsClose">BACK</button>
+    </div>
+  </div>
+
+  <!-- Pause/Ranking overlay -->
+  <div id="pauseOverlay" class="hidden">
+    <div class="pause-content">
+      <h2 class="pause-title" id="pauseTitle">PAUSED</h2>
+      <div id="pauseMenu">
+        <button class="menu-btn" id="btnResume">RESUME</button>
+        <button class="menu-btn" id="btnSave">SAVE GAME</button>
+        <button class="menu-btn" id="btnPauseSettings">SETTINGS</button>
+        <button class="menu-btn" id="btnShowRanking">RANKING</button>
+        <button class="menu-btn" id="btnQuit">QUIT TO TITLE</button>
+      </div>
+      <div id="rankingDisplay" class="hidden">
+        <h3>SECURITY RANKING</h3>
+        <div id="rankingList"></div>
+        <button class="menu-btn" id="btnBackFromRanking">BACK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mission Menu Overlay -->
+  <div id="missionMenu" class="hidden">
+    <div class="mission-menu-container">
+      <div class="mission-menu-header">
+        <h2 class="mission-menu-title">MISSIONS</h2>
+        <span class="mission-menu-close">[M] Close</span>
+      </div>
+      <div id="missionMenuContent" class="mission-menu-body"></div>
+    </div>
+  </div>
+
+  <!-- Quest complete popup -->
+  <div id="questComplete" class="hidden">
+    <div class="quest-complete-content">
+      <div class="quest-complete-title">MISSION COMPLETE!</div>
+      <div class="quest-complete-name" id="questCompleteName"></div>
+      <div class="quest-complete-rewards" id="questCompleteRewards"></div>
+      <div class="quest-complete-hint">SPACE to continue</div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

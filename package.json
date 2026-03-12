@@ -1,0 +1,11 @@
+{
+  "name": "cybersecurity-rpg",
+  "version": "1.0.0",
+  "description": "Cybersecurity Awareness Training RPG - A gamified platform for teaching information security best practices",
+  "scripts": {
+    "start": "npx serve -s . -l 3000",
+    "dev": "npx serve -s . -l 3000 --cors"
+  },
+  "keywords": ["cybersecurity", "training", "rpg", "threejs", "gamification"],
+  "license": "MIT"
+}
